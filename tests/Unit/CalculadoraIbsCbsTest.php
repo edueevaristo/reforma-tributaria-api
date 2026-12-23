@@ -84,7 +84,7 @@ final class CalculadoraIbsCbsTest extends TestCase
 
         $resultado = $this->calculadora->calcularItem($item, new \DateTimeImmutable('2027-01-15'));
 
-        self::assertSame('10.4', $resultado->cbs()->aliquota());
+        self::assertSame('10.4000', $resultado->cbs()->aliquota());
         self::assertSame('104.00', $resultado->cbs()->valor());
         self::assertSame('1.00', $resultado->valorIbs());
     }
