@@ -22,11 +22,13 @@ final class CronogramaTest extends TestCase
         self::assertSame('100', $ano->percentualIcmsIss());
     }
 
-    public function testCbsDe2027DependeDaAliquotaDeReferencia(): void
+    public function testCbsDe2027VemDaResolucaoDoSenado(): void
     {
         $ano = (new Cronograma())->ano(2027);
 
-        self::assertNull($ano->aliquotaCbs());
+        self::assertSame('10.4', $ano->aliquotaCbs());
+        self::assertContains('Resolucao do Senado Federal 61/2026', $ano->fundamentoLegal());
+        self::assertNull((new Cronograma())->ano(2028)->aliquotaCbs());
         self::assertSame('-0.1', $ano->ajusteCbsPontosPercentuais());
         self::assertSame('0.05', $ano->aliquotaIbsUf());
         self::assertSame('0.05', $ano->aliquotaIbsMun());

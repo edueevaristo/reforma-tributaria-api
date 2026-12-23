@@ -1,0 +1,414 @@
+{
+    "info": {
+        "name": "Emissão de NF-e - ReformaTributária",
+        "description": "Emite NF-e com IBS e CBS na SEFAZ simulada do pacote [du-nf/reforma-tributaria](https://github.com/edueevaristo/reforma-tributaria-api), sem certificado digital e sem internet.\n\n1. Suba a API de exemplo: `php -S localhost:8090 exemplos/api-emissao.php`.\n2. Selecione o ambiente **Emissão local**.\n3. Rode a coleção inteira, na ordem (**Run collection**).\n\nAs notas são simuladas e não têm valor fiscal.\n\nColeção gerada por `bin/gerar-postman-emissao.php`. Não edite à mão: rode o script de novo.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "01 | Status da SEFAZ",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                            "pm.test('Disponível', () => pm.expect(pm.response.json().disponivel).to.eql(true));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{API_URL}}/status",
+                    "host": [
+                        "{{API_URL}}"
+                    ],
+                    "path": [
+                        "status"
+                    ]
+                },
+                "description": "Confere se a SEFAZ simulada está em operação (cStat 107)."
+            }
+        },
+        {
+            "name": "02 | Limpar Notas",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                    "raw": "{{API_URL}}/notas",
+                    "host": [
+                        "{{API_URL}}"
+                    ],
+                    "path": [
+                        "notas"
+                    ]
+                },
+                "description": "Apaga as notas de execuções anteriores."
+            }
+        },
+        {
+            "name": "03 | Emitir Nota | cStat 100",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                            "pm.test('cStat 100', () => pm.expect(pm.response.json().cStat).to.eql('100'));",
+                            "pm.test('Chave com 44 posições', () => pm.expect(pm.response.json().chave).to.have.lengthOf(44));",
+                            "pm.collectionVariables.set('CHAVE', pm.response.json().chave);"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{API_URL}}/notas",
+                    "host": [
+                        "{{API_URL}}"
+                    ],
+                    "path": [
+                        "notas"
+                    ]
+                },
+                "description": "Monta, calcula IBS e CBS, assina e envia uma NF-e com dois itens.\n\nGuarda a chave de acesso na variável `CHAVE` para os próximos passos.",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"serie\": 1,\n    \"numero\": 1,\n    \"emissao\": \"2026-12-23T10:00:00-03:00\",\n    \"destinatario\": {\n        \"documento\": \"99888777000163\",\n        \"nome\": \"CLIENTE EXEMPLO LTDA\",\n        \"inscricaoEstadual\": \"222222222226\",\n        \"endereco\": {\n            \"logradouro\": \"RUA DOS TESTES\",\n            \"numero\": \"200\",\n            \"bairro\": \"CENTRO\",\n            \"codigoMunicipio\": \"3550308\",\n            \"municipio\": \"SAO PAULO\",\n            \"uf\": \"SP\",\n            \"cep\": \"01001000\"\n        }\n    },\n    \"itens\": [\n        {\n            \"codigo\": \"001\",\n            \"descricao\": \"NOTEBOOK 15 POLEGADAS\",\n            \"ncm\": \"84713012\",\n            \"cfop\": \"5102\",\n            \"quantidade\": \"2\",\n            \"valorUnitario\": \"1500.00\",\n            \"cst\": \"000\",\n            \"cClassTrib\": \"000001\",\n            \"icms\": \"18.00\",\n            \"pis\": \"1.65\",\n            \"cofins\": \"7.60\"\n        },\n        {\n            \"codigo\": \"002\",\n            \"descricao\": \"CREME DENTAL 90G\",\n            \"ncm\": \"33061000\",\n            \"quantidade\": \"10\",\n            \"valorUnitario\": \"5.90\",\n            \"cst\": \"200\",\n            \"cClassTrib\": \"200035\",\n            \"cfop\": \"5102\",\n            \"icms\": \"18.00\",\n            \"pis\": \"1.65\",\n            \"cofins\": \"7.60\"\n        }\n    ]\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "name": "04 | Consultar Nota",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                            "pm.test('cStat 100', () => pm.expect(pm.response.json().cStat).to.eql('100'));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{API_URL}}/notas/{{CHAVE}}",
+                    "host": [
+                        "{{API_URL}}"
+                    ],
+                    "path": [
+                        "notas",
+                        "{{CHAVE}}"
+                    ]
+                },
+                "description": "Consulta a nota pela chave de acesso."
+            }
+        },
+        {
+            "name": "05 | Baixar XML Autorizado",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                            "pm.test('Tem protocolo', () => pm.expect(pm.response.text()).to.include('<nProt>999'));",
+                            "pm.test('Tem IBS e CBS', () => pm.expect(pm.response.text()).to.include('<IBSCBSTot>'));",
+                            "pm.collectionVariables.set('XML', pm.response.text());"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{API_URL}}/notas/{{CHAVE}}/xml",
+                    "host": [
+                        "{{API_URL}}"
+                    ],
+                    "path": [
+                        "notas",
+                        "{{CHAVE}}",
+                        "xml"
+                    ]
+                },
+                "description": "XML `nfeProc`: a nota assinada com o protocolo. Guarda o XML para o passo 08."
+            }
+        },
+        {
+            "name": "06 | Mesmo Número de Novo | cStat 539",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                            "pm.test('cStat 539', () => pm.expect(pm.response.json().cStat).to.eql('539'));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{API_URL}}/notas",
+                    "host": [
+                        "{{API_URL}}"
+                    ],
+                    "path": [
+                        "notas"
+                    ]
+                },
+                "description": "Repete a série e o número da nota 1. A SEFAZ recusa por duplicidade.",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"serie\": 1,\n    \"numero\": 1,\n    \"emissao\": \"2026-12-23T10:00:00-03:00\",\n    \"destinatario\": {\n        \"documento\": \"99888777000163\",\n        \"nome\": \"CLIENTE EXEMPLO LTDA\",\n        \"inscricaoEstadual\": \"222222222226\",\n        \"endereco\": {\n            \"logradouro\": \"RUA DOS TESTES\",\n            \"numero\": \"200\",\n            \"bairro\": \"CENTRO\",\n            \"codigoMunicipio\": \"3550308\",\n            \"municipio\": \"SAO PAULO\",\n            \"uf\": \"SP\",\n            \"cep\": \"01001000\"\n        }\n    },\n    \"itens\": [\n        {\n            \"codigo\": \"001\",\n            \"descricao\": \"NOTEBOOK 15 POLEGADAS\",\n            \"ncm\": \"84713012\",\n            \"cfop\": \"5102\",\n            \"quantidade\": \"2\",\n            \"valorUnitario\": \"1500.00\",\n            \"cst\": \"000\",\n            \"cClassTrib\": \"000001\",\n            \"icms\": \"18.00\",\n            \"pis\": \"1.65\",\n            \"cofins\": \"7.60\"\n        }\n    ]\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "name": "07 | Emitir Nota de 2027 | cStat 100",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                            "pm.test('cStat 100', () => pm.expect(pm.response.json().cStat).to.eql('100'));",
+                            "pm.collectionVariables.set('CHAVE_2027', pm.response.json().chave);"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{API_URL}}/notas",
+                    "host": [
+                        "{{API_URL}}"
+                    ],
+                    "path": [
+                        "notas"
+                    ]
+                },
+                "description": "Em 2027 a CBS é de 10,4%, o IBS é 0,05% + 0,05% e a nota sai sem PIS e COFINS.",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"serie\": 1,\n    \"numero\": 2,\n    \"emissao\": \"2027-01-04T10:00:00-03:00\",\n    \"destinatario\": {\n        \"documento\": \"99888777000163\",\n        \"nome\": \"CLIENTE EXEMPLO LTDA\",\n        \"inscricaoEstadual\": \"222222222226\",\n        \"endereco\": {\n            \"logradouro\": \"RUA DOS TESTES\",\n            \"numero\": \"200\",\n            \"bairro\": \"CENTRO\",\n            \"codigoMunicipio\": \"3550308\",\n            \"municipio\": \"SAO PAULO\",\n            \"uf\": \"SP\",\n            \"cep\": \"01001000\"\n        }\n    },\n    \"itens\": [\n        {\n            \"codigo\": \"001\",\n            \"descricao\": \"NOTEBOOK 15 POLEGADAS\",\n            \"ncm\": \"84713012\",\n            \"cfop\": \"5102\",\n            \"quantidade\": \"2\",\n            \"valorUnitario\": \"1500.00\",\n            \"cst\": \"000\",\n            \"cClassTrib\": \"000001\",\n            \"icms\": \"18.00\",\n            \"pis\": \"1.65\",\n            \"cofins\": \"7.60\"\n        }\n    ]\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "name": "07b | XML da Nota de 2027",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                            "pm.test('CBS 10,40%', () => pm.expect(pm.response.text()).to.include('<pCBS>10.40</pCBS>'));",
+                            "pm.test('Total com IBS e CBS', () => pm.expect(pm.response.text()).to.include('<vNFTot>3258.30</vNFTot>'));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{API_URL}}/notas/{{CHAVE_2027}}/xml",
+                    "host": [
+                        "{{API_URL}}"
+                    ],
+                    "path": [
+                        "notas",
+                        "{{CHAVE_2027}}",
+                        "xml"
+                    ]
+                },
+                "description": "Confere os valores da nota de 2027."
+            }
+        },
+        {
+            "name": "08 | Nota Alterada Depois de Assinada | cStat 297",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                            "pm.test('cStat 297', () => pm.expect(pm.response.text()).to.include('<cStat>297</cStat>'));"
+                        ]
+                    }
+                },
+                {
+                    "listen": "prerequest",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "const nota = pm.collectionVariables.get('XML').match(/<NFe[\\s\\S]*<\\/NFe>/)[0];",
+                            "const alterada = nota.replace('NOTEBOOK', 'TECLADO');",
+                            "const abertura = '<enviNFe xmlns=\"http://www.portalfiscal.inf.br/nfe\" versao=\"4.00\">';",
+                            "pm.collectionVariables.set('LOTE', abertura",
+                            "    + '<idLote>1</idLote><indSinc>1</indSinc>' + alterada + '</enviNFe>');"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/xml"
+                    }
+                ],
+                "url": {
+                    "raw": "{{API_URL}}/sefaz",
+                    "host": [
+                        "{{API_URL}}"
+                    ],
+                    "path": [
+                        "sefaz"
+                    ]
+                },
+                "description": "Troca a descrição do produto no XML do passo 05 e envia direto para a SEFAZ simulada.\n\nA assinatura deixa de conferir e a nota é recusada.",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{{LOTE}}",
+                    "options": {
+                        "raw": {
+                            "language": "xml"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "name": "09 | CFOP Errado | HTTP 422",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                            "pm.test('Explica o erro', () => pm.expect(pm.response.json().erro).to.include('CFOP'));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{API_URL}}/notas",
+                    "host": [
+                        "{{API_URL}}"
+                    ],
+                    "path": [
+                        "notas"
+                    ]
+                },
+                "description": "CFOP 6102 em venda dentro do estado. A biblioteca avisa antes de montar o XML.",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"serie\": 1,\n    \"numero\": 3,\n    \"emissao\": \"2026-12-23T10:00:00-03:00\",\n    \"destinatario\": {\n        \"documento\": \"99888777000163\",\n        \"nome\": \"CLIENTE EXEMPLO LTDA\",\n        \"inscricaoEstadual\": \"222222222226\",\n        \"endereco\": {\n            \"logradouro\": \"RUA DOS TESTES\",\n            \"numero\": \"200\",\n            \"bairro\": \"CENTRO\",\n            \"codigoMunicipio\": \"3550308\",\n            \"municipio\": \"SAO PAULO\",\n            \"uf\": \"SP\",\n            \"cep\": \"01001000\"\n        }\n    },\n    \"itens\": [\n        {\n            \"cfop\": \"6102\",\n            \"codigo\": \"001\",\n            \"descricao\": \"NOTEBOOK 15 POLEGADAS\",\n            \"ncm\": \"84713012\",\n            \"quantidade\": \"2\",\n            \"valorUnitario\": \"1500.00\",\n            \"cst\": \"000\",\n            \"cClassTrib\": \"000001\",\n            \"icms\": \"18.00\",\n            \"pis\": \"1.65\",\n            \"cofins\": \"7.60\"\n        }\n    ]\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    "variable": [
+        {
+            "key": "API_URL",
+            "value": "http://localhost:8090"
+        },
+        {
+            "key": "CHAVE",
+            "value": ""
+        },
+        {
+            "key": "CHAVE_2027",
+            "value": ""
+        },
+        {
+            "key": "XML",
+            "value": ""
+        },
+        {
+            "key": "LOTE",
+            "value": ""
+        }
+    ]
+}

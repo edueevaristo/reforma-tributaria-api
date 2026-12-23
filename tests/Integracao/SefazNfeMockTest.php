@@ -37,7 +37,7 @@ final class SefazNfeMockTest extends WireMockTestCase
         self::assertSame('100', $this->valor($resposta, 'infProt/cStat'));
         self::assertSame(self::CHAVE, $this->valor($resposta, 'chNFe'));
         self::assertSame(self::DIGEST, $this->valor($resposta, 'digVal'));
-        self::assertMatchesRegularExpression('/^135\d{13}$/', $this->valor($resposta, 'nProt'));
+        self::assertMatchesRegularExpression('/^135\d{12}$/', $this->valor($resposta, 'nProt'));
     }
 
     /**

@@ -66,6 +66,7 @@ Serviços simulados:
 
 - `NFeAutorizacao4`: autorização síncrona (`indSinc = 1`). Devolve `retEnviNFe` com `cStat` 104 e o `protNFe`.
 - `NFeRecepcaoEvento4`: cancelamento (110111), carta de correção (110110) e outros eventos. Devolve `retEnvEvento` com `cStat` 128 e o evento com `cStat` 135 (evento registrado e vinculado a NF-e). Responde assim em qualquer cenário, menos `fora-do-ar`.
+- `NFeConsultaProtocolo4`: devolve `cStat` 100 para qualquer chave, em qualquer cenário, menos `fora-do-ar`.
 - `NFeStatusServico4`: devolve `cStat` 107 (serviço em operação) em qualquer cenário, menos `fora-do-ar`.
 
 Cenários:
@@ -92,13 +93,20 @@ Como o protocolo é montado:
 
 - `chNFe` e `cUF` vêm do atributo `Id="NFe..."` da nota enviada.
 - `digVal` é copiado do `DigestValue` da assinatura enviada. Assim, sistemas que conferem o `digVal` do protocolo com a assinatura da nota aceitam a resposta.
-- `nProt` é gerado com 15 dígitos (`1` + `cUF` + 13 dígitos aleatórios). Só existe nos cenários autorizados.
+- `nProt` é gerado com 15 dígitos (`1` + `cUF` + 12 dígitos aleatórios). Só existe nos cenários autorizados.
 - `dhRecbto` é a data e hora atual de Brasília.
 - `tpAmb` é sempre 2 (homologação).
 
 ### Usando no seu emissor
 
-Aponte a URL do web service de homologação do seu emissor para o cenário que você quer testar. Exemplo:
+Com o emissor desta biblioteca (veja [emissao.md](emissao.md)), basta a URL do cenário:
+
+```php
+$resultado = Emissor::local($emitente, 'http://localhost:8089/sefaz/rejeicao-1091')->emitir($nota);
+$resultado->cStat(); // '1091'
+```
+
+Em outro emissor, aponte a URL do web service de homologação do seu emissor para o cenário que você quer testar. Exemplo:
 
 ```
 Autorização:     http://localhost:8089/sefaz/rejeicao-1091/NFeAutorizacao4
@@ -227,7 +235,7 @@ A pasta [`postman/`](../postman) tem a coleção **WireMock - ReformaTributária
 | NFes \| XML | Lista de exemplos e cada NF-e/NFC-e de exemplo (ex.: **NFe Xml Venda**, **NFe Xml Devolução**) |
 | NFes \| SOAP | Os mesmos exemplos no envelope SOAP (ex.: **NFe Soap Venda com Redução**, **NFCe Soap Venda**, **Evento Soap Cancelamento**) |
 | SEFAZ \| Autorização | A NF-e de venda em cada cenário: **Autorizado**, **Lento**, **Fora do Ar** e cada rejeição (ex.: **Rejeição 1091 \| Total de CBS difere da soma dos itens**) |
-| SEFAZ \| Status e Eventos | Status do serviço, cancelamento e carta de correção |
+| SEFAZ \| Status e Eventos | Status do serviço, consulta da nota, cancelamento e carta de correção |
 | SEFAZ \| Enviar Exemplos | Todos os exemplos enviados ao cenário da variável `CENARIO` |
 
 Para usar:

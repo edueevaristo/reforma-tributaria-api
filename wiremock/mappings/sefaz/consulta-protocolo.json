@@ -1,0 +1,17 @@
+{
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPathPattern": "/sefaz/[a-z0-9-]+/NFeConsultaProtocolo4"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/soap+xml; charset=utf-8"
+    },
+    "bodyFileName": "sefaz/nfe-consulta-protocolo.xml",
+    "transformers": [
+      "response-template"
+    ]
+  }
+}

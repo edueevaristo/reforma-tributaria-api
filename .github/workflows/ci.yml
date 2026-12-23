@@ -19,7 +19,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: bcmath, dom, json, curl
+          extensions: bcmath, dom, json, curl, soap, openssl, mbstring
           coverage: none
 
       - name: Instalar dependencias
@@ -37,7 +37,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: bcmath, dom, json
+          extensions: bcmath, dom, json, soap
           coverage: none
 
       - name: Instalar dependencias
@@ -55,7 +55,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: bcmath, dom, json, curl
+          extensions: bcmath, dom, json, curl, soap, openssl, mbstring
           coverage: none
 
       - name: Instalar dependencias
@@ -79,6 +79,7 @@ jobs:
       - name: Colecao do Postman atualizada
         run: |
           php bin/gerar-postman.php
+          php bin/gerar-postman-emissao.php
           git diff --exit-code postman/
 
       - name: Colecao do Postman (Newman)
@@ -86,6 +87,14 @@ jobs:
           npx --yes newman@6 run postman/reforma-tributaria-wiremock.postman_collection.json \
             -e postman/wiremock-local.postman_environment.json \
             --timeout-request 30000
+
+      - name: Emissao de NF-e na SEFAZ simulada (Newman)
+        run: |
+          php exemplos/emitir-nota.php
+          php -S localhost:8090 exemplos/api-emissao.php &
+          sleep 2
+          npx --yes newman@6 run postman/emissao-nfe.postman_collection.json \
+            -e postman/emissao-local.postman_environment.json
 
       - name: Logs do WireMock
         if: failure()

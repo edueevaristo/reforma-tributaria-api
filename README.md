@@ -5,10 +5,11 @@
 [![PHP](https://img.shields.io/packagist/php-v/du-nf/reforma-tributaria)](https://packagist.org/packages/du-nf/reforma-tributaria)
 [![Licença](https://img.shields.io/packagist/l/du-nf/reforma-tributaria)](LICENSE)
 
-Biblioteca PHP open source para sistemas que emitem documentos fiscais durante a transição da Reforma Tributária do Consumo (EC 132/2023 e LC 214/2025).
+Biblioteca PHP open source para emitir NF-e com IBS e CBS durante a transição da Reforma Tributária do Consumo (EC 132/2023 e LC 214/2025).
 
-Ela resolve, em PHP puro e sem dependências externas:
+O que ela faz:
 
+- **Emissão de NF-e** com o NFePHP: monta, assina, envia e lê a resposta, com uma **SEFAZ simulada** para testar sem certificado digital.
 - **Cronograma de transição 2026–2033**: alíquotas fixadas em lei, ano a ano, e o que continua valendo (PIS/COFINS, ICMS/ISS, Imposto Seletivo).
 - **Base de cálculo unificada** da NF-e e da NFC-e, com a vigência de cada componente (vProd, vDesc, vICMS, vPIS etc.).
 - **Tabelas oficiais de CST e cClassTrib**, com vigência e percentuais de redução.
@@ -17,7 +18,7 @@ Ela resolve, em PHP puro e sem dependências externas:
 - **Cliente da Calculadora de Tributos oficial** da Receita Federal, para os casos que ainda não são calculados localmente.
 - **Mocks WireMock** da calculadora oficial e dos web services de NF-e da SEFAZ, com as rejeições da Reforma Tributária, para testar a emissão de ponta a ponta.
 
-Compatível com **PHP 7.4 até 8.5**.
+O cálculo é PHP puro, sem dependências. Só a emissão precisa do NFePHP. Compatível com **PHP 7.4 até 8.5**.
 
 > Aviso: esta biblioteca não substitui a orientação de um contador. Confira os resultados com a Calculadora de Tributos oficial antes de usar em produção.
 
@@ -37,7 +38,7 @@ Compatível com **PHP 7.4 até 8.5**.
 
 ## Instalação
 
-Requisitos: PHP 7.4 ou superior com as extensões `bcmath`, `dom` e `json`. A extensão `curl` só é necessária para usar o cliente da calculadora oficial.
+Requisitos: PHP 7.4 ou superior com as extensões `bcmath`, `dom` e `json`. A extensão `curl` só é necessária para usar o cliente da calculadora oficial. Para emitir notas, instale também o `nfephp-org/sped-nfe`, que usa as extensões `soap`, `openssl` e `mbstring`.
 
 O pacote está publicado no [Packagist](https://packagist.org/packages/du-nf/reforma-tributaria):
 
@@ -53,6 +54,69 @@ composer require du-nf/reforma-tributaria:dev-main
 
 ## Uso
 
+### Emitir uma nota
+
+A emissão usa o [NFePHP](https://github.com/nfephp-org/sped-nfe) para montar, assinar e enviar a NF-e. Instale os dois pacotes:
+
+```bash
+composer require du-nf/reforma-tributaria nfephp-org/sped-nfe
+```
+
+Com a **SEFAZ simulada** você emite sem certificado digital e sem internet:
+
+```php
+use DuNf\ReformaTributaria\Emissao\Destinatario;
+use DuNf\ReformaTributaria\Emissao\Emissor;
+use DuNf\ReformaTributaria\Emissao\Emitente;
+use DuNf\ReformaTributaria\Emissao\Endereco;
+use DuNf\ReformaTributaria\Emissao\ItemNota;
+use DuNf\ReformaTributaria\Emissao\Nota;
+
+// 1. Quem vende
+$emitente = new Emitente(
+    '11222333000181',
+    'EMPRESA EXEMPLO LTDA',
+    '111111111119',
+    new Endereco('AVENIDA PAULISTA', '1000', 'BELA VISTA', '3550308', 'SAO PAULO', 'SP', '01310100')
+);
+
+// 2. Quem compra
+$cliente = Destinatario::contribuinte(
+    '99888777000163',
+    'CLIENTE EXEMPLO LTDA',
+    '222222222226',
+    new Endereco('RUA DOS TESTES', '200', 'CENTRO', '3550308', 'SAO PAULO', 'SP', '01001000')
+);
+
+// 3. O que foi vendido
+$item = (new ItemNota('001', 'NOTEBOOK 15 POLEGADAS', '84713012', '5102', '2', '1500.00'))
+    ->comClassificacao('000', '000001') // CST e cClassTrib do IBS/CBS
+    ->comIcms('18.00')
+    ->comPisCofins('1.65', '7.60');
+
+// 4. Emite
+$nota = new Nota(1, 1, new DateTimeImmutable(), $emitente, $cliente, [$item]);
+$resultado = Emissor::simulado($emitente)->emitir($nota);
+
+$resultado->autorizada(); // true
+$resultado->cStat();      // '100'
+$resultado->chave();      // chave de acesso, 44 posições
+$resultado->protocolo();  // '999...' (fictício)
+$resultado->xml();        // nfeProc: nota assinada + protocolo
+```
+
+A biblioteca calcula ICMS, PIS, COFINS, IBS e CBS, monta os totais, a chave de acesso e o XML. A SEFAZ simulada confere schema, chave, assinatura e valores, e responde com os códigos de rejeição da SEFAZ.
+
+Quando tiver um certificado A1, troque só uma linha para enviar ao ambiente de homologação da SEFAZ:
+
+```php
+$emissor = Emissor::homologacao($emitente, file_get_contents('certificado.pfx'), $senha);
+```
+
+> A SEFAZ só aceita certificado da ICP-Brasil, **inclusive em homologação**. Uma nota autorizada na SEFAZ simulada não tem valor fiscal nem garante a autorização na SEFAZ. A biblioteca trabalha sempre em homologação (`tpAmb` 2).
+
+Rode o exemplo completo com `php exemplos/emitir-nota.php`. As regras conferidas, os limites e o passo a passo no Postman estão em [docs/emissao.md](docs/emissao.md).
+
 ### Cronograma de transição
 
 ```php
@@ -60,13 +124,13 @@ use DuNf\ReformaTributaria\Transicao\Cronograma;
 
 $ano = (new Cronograma())->ano(2027);
 
-$ano->aliquotaCbs();                // null: depende da alíquota de referência do Senado
-$ano->ajusteCbsPontosPercentuais(); // '-0.1': redução legal em 2027 e 2028
+$ano->aliquotaCbs();                // '10.4': referência de 10,5% menos 0,1 ponto percentual
+$ano->ajusteCbsPontosPercentuais(); // '-0.1': redução legal, já incluída em aliquotaCbs()
 $ano->aliquotaIbsUf();              // '0.05'
 $ano->aliquotaIbsMun();             // '0.05'
 $ano->pisCofinsVigentes();          // false
 $ano->percentualIcmsIss();          // '100'
-$ano->fundamentoLegal();            // ['LC 214/2025, art. 344', 'LC 214/2025, art. 347']
+$ano->fundamentoLegal();            // ['LC 214/2025, art. 344', ..., 'Resolucao do Senado Federal 61/2026', ...]
 ```
 
 ### Base de cálculo
@@ -113,13 +177,16 @@ $item = $calculadora->calcularItem(
 $item->cbs()->valor();   // '6.22'
 $item->ibsUf()->valor(); // '0.69'
 
-// 2027 em diante: informe a alíquota da CBS (referência definida pelo Senado)
+// 2027: CBS de 10,4% (Resolução do Senado 61/2026), IBS de 0,05% + 0,05%
 $documento = $calculadora->calcularDocumento([
-    new ItemIbsCbs(1, '200', '200028', '1200.00', new Aliquotas('8.8')),
+    new ItemIbsCbs(1, '200', '200028', '1200.00'),
     new ItemIbsCbs(2, '410', '410001', '50.00'),
 ], new DateTimeImmutable('2027-03-10'));
 
-$documento->totais()->cbs(); // '42.24'
+$documento->totais()->cbs(); // '49.92'
+
+// 2028 em diante: informe a CBS até o Senado definir a alíquota de referência do ano
+new ItemIbsCbs(1, '000', '000001', '1000.00', new Aliquotas('10.4'));
 
 // Os três tributos também podem ser percorridos com Tributo
 foreach (Tributo::todos() as $tributo) {
@@ -235,7 +302,7 @@ Todas as exceções estendem `ReformaTributariaException`:
 A pasta [`wiremock/`](wiremock) traz mocks prontos para testar a emissão de NF-e sem serviços externos:
 
 - **Calculadora de Tributos oficial**: cálculo, observabilidade, base unificada, geração e validação de XML e consulta de cClassTrib, com cenários de sucesso e de erro.
-- **SEFAZ NF-e 4.00** (`NFeAutorizacao4`, `NFeRecepcaoEvento4` e `NFeStatusServico4`): nota autorizada, eventos registrados, SEFAZ lenta, SEFAZ fora do ar e as rejeições da Reforma Tributária (1023, 1024, 1041, 1069, 1076, 1085, 1091, 1104, 1115 e 1150).
+- **SEFAZ NF-e 4.00** (`NFeAutorizacao4`, `NFeConsultaProtocolo4`, `NFeRecepcaoEvento4` e `NFeStatusServico4`): nota autorizada, eventos registrados, SEFAZ lenta, SEFAZ fora do ar e as rejeições da Reforma Tributária (1023, 1024, 1041, 1069, 1076, 1085, 1091, 1104, 1115 e 1150).
 - **XMLs de exemplo** com IBS e CBS, validados no schema oficial da NF-e: venda, venda com redução, NFC-e, devolução, bonificação, transferência, cancelamento e carta de correção.
 
 ```bash
@@ -254,7 +321,10 @@ curl http://localhost:8089/exemplos/nfe/xml/devolucao.xml -o devolucao.xml
 php exemplos/enviar-wiremock.php devolucao autorizado
 ```
 
-Para testar sem escrever código, importe no Postman a coleção e o ambiente da pasta [`postman/`](postman): são 51 requisições organizadas por pasta (Calculadora, NFes XML e SOAP, SEFAZ), cada uma com descrição e testes da resposta.
+Para testar sem escrever código, importe no Postman as coleções e os ambientes da pasta [`postman/`](postman):
+
+- **WireMock - ReformaTributária**: 52 requisições organizadas por pasta (Calculadora, NFes XML e SOAP, SEFAZ), cada uma com descrição e testes da resposta.
+- **Emissão de NF-e - ReformaTributária**: o passo a passo da emissão na SEFAZ simulada: emitir, consultar, baixar o XML e ver as rejeições. Suba antes a API de exemplo com `php -S localhost:8090 exemplos/api-emissao.php`.
 
 O protocolo de autorização usa a chave e o `DigestValue` da nota enviada, então o seu emissor recebe um retorno coerente com o XML que mandou. Todos os cenários, os XMLs de exemplo, a coleção do Postman, como apontar o seu emissor para o mock e como criar cenários novos estão em [docs/wiremock.md](docs/wiremock.md).
 
@@ -285,13 +355,15 @@ As regras ficam em [`resources/regras/transicao.php`](resources/regras/transicao
 | Ano | CBS | IBS UF | IBS Mun | PIS/COFINS | ICMS/ISS | IS |
 |---|---|---|---|---|---|---|
 | 2026 | 0,9% (teste) | 0,1% (teste) | 0% | Vigentes | 100% | Não |
-| 2027 | Referência − 0,1 p.p. | 0,05% | 0,05% | Extintos | 100% | Sim |
+| 2027 | 10,4% (referência de 10,5% − 0,1 p.p.) | 0,05% | 0,05% | Extintos | 100% | Desde 01/02/2027 |
 | 2028 | Referência − 0,1 p.p. | 0,05% | 0,05% | Extintos | 100% | Sim |
 | 2029 | Referência | Senado | Senado | Extintos | 90% | Sim |
 | 2030 | Referência | Senado | Senado | Extintos | 80% | Sim |
 | 2031 | Referência | Senado | Senado | Extintos | 70% | Sim |
 | 2032 | Referência | Senado | Senado | Extintos | 60% | Sim |
 | 2033 | Referência | Senado | Senado | Extintos | Extintos | Sim |
+
+A alíquota da CBS de 2027 vem da [Resolução do Senado Federal nº 61/2026](https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html), e o início do Imposto Seletivo, da MP 1.399/2026.
 
 "Referência" e "Senado" significam que a alíquota não está fixada na LC 214/2025: ela depende de resolução do Senado Federal e precisa ser informada em `Aliquotas` até ser cadastrada aqui.
 
@@ -385,16 +457,19 @@ Float não representa valores decimais com exatidão. Um centavo de diferença e
 **Os valores batem com a calculadora oficial?**
 Os testes reproduzem os exemplos da documentação oficial (base unificada e item com redução de 60%), e os grupos XML são validados contra o XSD distribuído com a calculadora.
 
-**Como fica quando o Senado publicar a alíquota de referência?**
-Até a regra ser cadastrada em `resources/regras/transicao.php`, informe a alíquota em `Aliquotas`. Depois, abra um PR na branch `regra/` com o número da resolução.
+**Como fica quando o Senado publicar a alíquota de referência de um novo ano?**
+A de 2027 já está cadastrada. Nos demais anos, até a regra ser cadastrada em `resources/regras/transicao.php`, informe a alíquota em `Aliquotas`. Depois, abra um PR na branch `regra/` com o número da resolução.
 
-**Como testo a emissão sem a SEFAZ e sem a calculadora oficial?**
+**Consigo emitir uma nota sem certificado digital?**
+Na SEFAZ simulada, sim: `Emissor::simulado($emitente)` gera um certificado de teste e emite na sua máquina. Na SEFAZ de verdade, não: ela exige certificado ICP-Brasil até em homologação.
+
+**Como testo o meu próprio emissor sem a SEFAZ e sem a calculadora oficial?**
 Use os mocks WireMock. Suba com `docker compose -f wiremock/docker-compose.yml up -d` e aponte o seu emissor para `http://localhost:8089/sefaz/{cenario}/NFeAutorizacao4`. Veja [docs/wiremock.md](docs/wiremock.md).
 
 **Como o Packagist recebe as versões novas?**
 Automaticamente, a cada push e a cada tag. Se a atualização automática parar, use o botão **Update** na página do pacote no Packagist.
 
-**Posso usar com NFePHP?**
+**Já uso o NFePHP. Posso aproveitar só os grupos do IBS e da CBS?**
 Sim. Use `grupoItem()` e `grupoTotal()` passando o `DOMDocument` do seu XML e anexe os elementos em `det/imposto` e `total`.
 
 ## Licença

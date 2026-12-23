@@ -11,7 +11,7 @@ use DuNf\ReformaTributaria\Tributo;
  * Aliquotas nominais em percentual (ex.: '8.8' para 8,8%).
  *
  * Deixe null para usar a aliquota fixada em lei no cronograma de transicao.
- * A partir de 2027 a CBS depende da aliquota de referencia do Senado e precisa ser informada.
+ * A partir de 2028 a CBS precisa ser informada ate o Senado definir a aliquota de referencia do ano.
  */
 final class Aliquotas
 {

@@ -37,6 +37,6 @@ final class TributoTest extends TestCase
 
         self::assertSame('0.9', (string) $ano->aliquota(Tributo::cbs()));
         self::assertSame('0.1', (string) $ano->aliquota(Tributo::ibsUf()));
-        self::assertNull((new Cronograma())->ano(2027)->aliquota(Tributo::cbs()));
+        self::assertNull((new Cronograma())->ano(2028)->aliquota(Tributo::cbs()));
     }
 }

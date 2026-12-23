@@ -67,7 +67,7 @@ final class CalculadoraIbsCbsTest extends TestCase
         self::assertSame('0.00', $resultado->valorIbs());
     }
 
-    public function testEm2027IbsUsaAliquotaDaLeiECbsPrecisaSerInformada(): void
+    public function testAliquotaDaCbsInformadaTemPrioridadeEm2027(): void
     {
         $item = new ItemIbsCbs(1, '000', '000001', '1000.00', new Aliquotas('8.7'));
 
@@ -78,14 +78,25 @@ final class CalculadoraIbsCbsTest extends TestCase
         self::assertSame('87.00', $resultado->cbs()->valor());
     }
 
-    public function testSemAliquotaDaCbsEm2027LancaExcecao(): void
+    public function testEm2027UsaACbsDaResolucaoDoSenado(): void
+    {
+        $item = new ItemIbsCbs(1, '000', '000001', '1000.00');
+
+        $resultado = $this->calculadora->calcularItem($item, new \DateTimeImmutable('2027-01-15'));
+
+        self::assertSame('10.4', $resultado->cbs()->aliquota());
+        self::assertSame('104.00', $resultado->cbs()->valor());
+        self::assertSame('1.00', $resultado->valorIbs());
+    }
+
+    public function testSemAliquotaDaCbsEm2028LancaExcecao(): void
     {
         $this->expectException(DadoInvalidoException::class);
-        $this->expectExceptionMessage('Informe a aliquota de CBS para 2027');
+        $this->expectExceptionMessage('Informe a aliquota de CBS para 2028');
 
         $this->calculadora->calcularItem(
             new ItemIbsCbs(1, '000', '000001', '1000.00'),
-            new \DateTimeImmutable('2027-01-15')
+            new \DateTimeImmutable('2028-01-15')
         );
     }
 

@@ -483,6 +483,23 @@ $statusEEventos = [
             'HTTP 503 com uma página de erro.'
         ),
     ]),
+    requisicao('Consulta da Nota | cStat 100', [
+        'metodo' => 'POST',
+        'caminho' => 'sefaz/autorizado/NFeConsultaProtocolo4',
+        'corpo' => '<?xml version="1.0" encoding="utf-8"?>'
+            . '<soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"><soap12:Body>'
+            . '<nfeDadosMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeConsultaProtocolo4">'
+            . '<consSitNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">'
+            . '<tpAmb>2</tpAmb><xServ>CONSULTAR</xServ><chNFe>' . $indice[0]['chave'] . '</chNFe></consSitNFe>'
+            . '</nfeDadosMsg></soap12:Body></soap12:Envelope>',
+        'tipo' => SOAP,
+        'testes' => testesSefaz(['100']),
+        'descricao' => documentacao(
+            'Consulta a NF-e de venda pela chave de acesso.',
+            'HTTP 200 com `retConsSitNFe` e cStat 100.',
+            'Responde assim em qualquer cenário, menos `fora-do-ar`.'
+        ),
+    ]),
     requisicao('Cancelamento | cStat 135', [
         'metodo' => 'POST',
         'caminho' => 'sefaz/autorizado/NFeRecepcaoEvento4',
@@ -581,7 +598,8 @@ $colecao = [
         ),
         pasta(
             'SEFAZ | Status e Eventos',
-            'Status do serviço (`NFeStatusServico4`), cancelamento e carta de correção (`NFeRecepcaoEvento4`).',
+            'Status do serviço (`NFeStatusServico4`), consulta da nota (`NFeConsultaProtocolo4`), '
+                . 'cancelamento e carta de correção (`NFeRecepcaoEvento4`).',
             $statusEEventos
         ),
         pasta(

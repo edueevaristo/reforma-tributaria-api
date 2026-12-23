@@ -70,7 +70,7 @@ final class ExemplosXmlMockTest extends WireMockTestCase
         self::assertSame('135', $this->valor($retorno, '//*[local-name()="infEvento"]/*[local-name()="cStat"]'));
         self::assertSame($tipo, $this->valor($retorno, '//*[local-name()="tpEvento"]'));
         self::assertSame($descricao, $this->valor($retorno, '//*[local-name()="xEvento"]'));
-        self::assertMatchesRegularExpression('/^135\d{13}$/', $this->valor($retorno, '//*[local-name()="nProt"]'));
+        self::assertMatchesRegularExpression('/^135\d{12}$/', $this->valor($retorno, '//*[local-name()="nProt"]'));
     }
 
     /**

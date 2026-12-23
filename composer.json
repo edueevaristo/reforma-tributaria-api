@@ -1,6 +1,6 @@
 {
     "name": "du-nf/reforma-tributaria",
-    "description": "Biblioteca PHP open source para a Reforma Tributaria do Consumo (IBS, CBS e IS): cronograma de transicao, base de calculo, tabelas de CST e cClassTrib, calculo, grupos XML da NF-e/NFC-e e cliente da Calculadora de Tributos oficial da Receita Federal.",
+    "description": "Emissão de NF-e com IBS e CBS em PHP: cálculo da Reforma Tributária, grupos XML da NT 2025.002, emissão com NFePHP e SEFAZ simulada para testar sem certificado digital.",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -10,6 +10,10 @@
         "imposto seletivo",
         "nfe",
         "nfce",
+        "nota fiscal",
+        "emissao de nota",
+        "sefaz",
+        "nfephp",
         "lc 214",
         "cclasstrib",
         "psr-18"
@@ -29,6 +33,7 @@
     },
     "require-dev": {
         "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "nfephp-org/sped-nfe": "^5.2.14",
         "nyholm/psr7": "^1.8",
         "phpcompatibility/php-compatibility": "^9.3",
         "phpunit/phpunit": "^9.6",
@@ -37,6 +42,7 @@
         "squizlabs/php_codesniffer": "^3.10"
     },
     "suggest": {
+        "nfephp-org/sped-nfe": "Necessario para emitir notas com as classes de DuNf\\ReformaTributaria\\Emissao (^5.2.14).",
         "ext-curl": "Necessaria para usar o cliente da Calculadora de Tributos oficial com o transporte padrao.",
         "ext-pdo_sqlite": "Necessaria apenas para regenerar as tabelas com bin/atualizar-tabelas.php.",
         "psr/http-client": "Para usar o TransportePsr18 com Guzzle, Symfony HttpClient ou outro cliente PSR-18 (junto com psr/http-factory)."

@@ -1763,7 +1763,7 @@
         },
         {
             "name": "SEFAZ | Status e Eventos",
-            "description": "Status do serviço (`NFeStatusServico4`), cancelamento e carta de correção (`NFeRecepcaoEvento4`).",
+            "description": "Status do serviço (`NFeStatusServico4`), consulta da nota (`NFeConsultaProtocolo4`), cancelamento e carta de correção (`NFeRecepcaoEvento4`).",
             "item": [
                 {
                     "name": "Status do Serviço | cStat 107",
@@ -1855,6 +1855,56 @@
                         "body": {
                             "mode": "raw",
                             "raw": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap12:Envelope xmlns:soap12=\"http://www.w3.org/2003/05/soap-envelope\"><soap12:Body><nfeDadosMsg xmlns=\"http://www.portalfiscal.inf.br/nfe/wsdl/NFeStatusServico4\"><consStatServ xmlns=\"http://www.portalfiscal.inf.br/nfe\" versao=\"4.00\"><tpAmb>2</tpAmb><cUF>35</cUF><xServ>STATUS</xServ></consStatServ></nfeDadosMsg></soap12:Body></soap12:Envelope>",
+                            "options": {
+                                "raw": {
+                                    "language": "xml"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Consulta da Nota | cStat 100",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                                    "const cStats = (pm.response.text().match(/<cStat>(\\d+)<\\/cStat>/g) || []).map(c => c.replace(/\\D/g, ''));",
+                                    "pm.test('cStat 100', () => pm.expect(cStats).to.include('100'));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/soap+xml; charset=utf-8"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/soap+xml; charset=utf-8"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{BASE_URL}}/sefaz/autorizado/NFeConsultaProtocolo4",
+                            "host": [
+                                "{{BASE_URL}}"
+                            ],
+                            "path": [
+                                "sefaz",
+                                "autorizado",
+                                "NFeConsultaProtocolo4"
+                            ]
+                        },
+                        "description": "Consulta a NF-e de venda pela chave de acesso.\n\n**Resposta esperada:** HTTP 200 com `retConsSitNFe` e cStat 100.\n\nResponde assim em qualquer cenário, menos `fora-do-ar`.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap12:Envelope xmlns:soap12=\"http://www.w3.org/2003/05/soap-envelope\"><soap12:Body><nfeDadosMsg xmlns=\"http://www.portalfiscal.inf.br/nfe/wsdl/NFeConsultaProtocolo4\"><consSitNFe xmlns=\"http://www.portalfiscal.inf.br/nfe\" versao=\"4.00\"><tpAmb>2</tpAmb><xServ>CONSULTAR</xServ><chNFe>35261111222333000181550010000010011079269192</chNFe></consSitNFe></nfeDadosMsg></soap12:Body></soap12:Envelope>",
                             "options": {
                                 "raw": {
                                     "language": "xml"

@@ -4,6 +4,27 @@ Todas as mudanças relevantes deste projeto. O formato segue o [Keep a Changelog
 
 ## [Não publicado]
 
+## [0.4.0] - 2026-12-23
+
+### Adicionado
+
+- Emissão de NF-e (modelo 55, venda, regime normal) com o NFePHP: `Emissao\Emissor`, `Nota`, `Emitente`, `Destinatario`, `Endereco` e `ItemNota`. A biblioteca calcula os impostos e os totais, monta o XML, assina, envia e lê a resposta.
+- `Emissao\SefazSimulada`: SEFAZ que roda dentro do PHP, sem internet, e confere schema, chave de acesso, assinatura, IBS, CBS e totais, com os códigos de rejeição da SEFAZ.
+- `Emissao\CertificadoTeste`: certificado digital de teste, com o CNPJ no mesmo campo da ICP-Brasil. A SEFAZ não aceita este certificado.
+- `Emissor::homologacao()`: envio para a homologação da SEFAZ com certificado A1. `Emissor::local()`: envio para o WireMock.
+- Exemplo `exemplos/emitir-nota.php`, API de exemplo `exemplos/api-emissao.php` e coleção do Postman **Emissão de NF-e - ReformaTributária**.
+- Mock do serviço `NFeConsultaProtocolo4` no WireMock.
+
+### Alterado
+
+- **CBS de 2027**: `Cronograma` traz a alíquota de 10,4% (referência de 10,5% da Resolução do Senado 61/2026, menos 0,1 ponto percentual do art. 347 da LC 214/2025). Antes, calcular 2027 sem informar a alíquota lançava exceção. Uma alíquota informada em `Aliquotas` continua com prioridade.
+- Início do Imposto Seletivo documentado em 01/02/2027 (MP 1.399/2026).
+- Os mocks do WireMock aceitam chave de acesso com CNPJ alfanumérico.
+
+### Corrigido
+
+- O `nProt` dos mocks do WireMock saía com 16 dígitos, fora do schema. Agora sai com 15.
+
 ## [0.3.0] - 2026-11-24
 
 ### Adicionado

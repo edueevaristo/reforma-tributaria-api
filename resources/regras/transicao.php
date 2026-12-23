@@ -8,6 +8,7 @@
  * - Aliquota com valor null significa "nao fixada em lei": depende de resolucao do Senado
  *   ou de lei do ente e precisa ser informada por quem usa a biblioteca.
  * - Toda alteracao precisa de fundamento legal (artigo e norma) no campo "fundamentoLegal".
+ * - "aliquotaCbs" ja e a aliquota cobrada: a de referencia com o ajuste de "ajusteCbsPontosPercentuais".
  * - Percentuais sao strings com ponto decimal, sem simbolo de %.
  */
 
@@ -25,18 +26,24 @@ return [
     ],
     2027 => [
         'descricao' => 'CBS passa a ser cobrada pela aliquota de referencia reduzida em 0,1 ponto percentual; '
-            . 'PIS/COFINS extintos; IBS de teste dividido entre UF e municipio; inicio do Imposto Seletivo.',
-        'aliquotaCbs' => null,
+            . 'PIS/COFINS extintos; IBS de teste dividido entre UF e municipio; Imposto Seletivo a partir de 01/02/2027.',
+        // Referencia de 10,5% (Resolucao 61/2026) menos 0,1 ponto percentual (art. 347).
+        'aliquotaCbs' => '10.4',
         'ajusteCbsPontosPercentuais' => '-0.1',
         'aliquotaIbsUf' => '0.05',
         'aliquotaIbsMun' => '0.05',
         'percentualIcmsIss' => '100',
         'pisCofinsVigentes' => false,
         'impostoSeletivoVigente' => true,
-        'fundamentoLegal' => ['LC 214/2025, art. 344', 'LC 214/2025, art. 347'],
+        'fundamentoLegal' => [
+            'LC 214/2025, art. 344',
+            'LC 214/2025, art. 347',
+            'Resolucao do Senado Federal 61/2026',
+            'MP 1.399/2026',
+        ],
     ],
     2028 => [
-        'descricao' => 'Mesmas regras de 2027.',
+        'descricao' => 'Mesmas regras de 2027, com a aliquota de referencia da CBS que o Senado definir para o ano.',
         'aliquotaCbs' => null,
         'ajusteCbsPontosPercentuais' => '-0.1',
         'aliquotaIbsUf' => '0.05',

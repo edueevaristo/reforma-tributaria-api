@@ -61,8 +61,8 @@ final class AnoTransicao
     }
 
     /**
-     * Aliquota da CBS fixada em lei para o ano. Null quando depende da aliquota de referencia
-     * definida pelo Senado Federal.
+     * Aliquota da CBS cobrada no ano, ja com o ajuste de ajusteCbsPontosPercentuais().
+     * Null quando o Senado Federal ainda nao definiu a aliquota de referencia.
      */
     public function aliquotaCbs(): ?string
     {
@@ -70,7 +70,7 @@ final class AnoTransicao
     }
 
     /**
-     * Ajuste legal sobre a aliquota de referencia da CBS, em pontos percentuais
+     * Ajuste legal sobre a aliquota de referencia da CBS, em pontos percentuais. Ja esta em aliquotaCbs()
      * (ex.: -0.1 em 2027 e 2028).
      */
     public function ajusteCbsPontosPercentuais(): string
